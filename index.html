@@ -297,6 +297,36 @@ table.tt input { width: 7.2em; font-size: 13.5px; padding: 6px 8px; }
 .ptab:focus-visible { outline: 1px solid var(--btn); outline-offset: 2px; }
 .part { display: grid; gap: 16px; }
 .chip .c { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-weight: 400; }
+
+/* Mock test: the format, a sticky timer, sections of question cards, then the score with self-marking */
+.tab .n:empty { display: none; }
+.mk-format { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.mk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 16px; border-top: 1px solid var(--line); align-items: baseline; }
+.mk-row:first-child { border-top: 0; }
+.mk-row h4 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: 17px; }
+.mk-row p { margin: 0; color: var(--muted); font-size: 14.5px; grid-column: 1 / -1; }
+.mk-row.total { background: var(--surface-2); }
+.mk-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.1); }
+.mk-bar b { font-family: var(--f-mono); font-size: 20px; font-variant-numeric: tabular-nums; margin-left: 6px; }
+.mk-bar.low b { color: var(--fail); }
+.mk-sec { display: grid; gap: 4px; margin-top: 14px; }
+.mk-sec:first-child { margin-top: 0; }
+.mk-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.mk-sec h3 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: 22px; }
+.mq .btn.err[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.btn.armed { background: var(--fail); border-color: var(--fail); color: var(--on-btn); }
+.status[data-s="part"] { color: var(--warn); }
+.card[data-s="part"] { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
+.selfmark { display: grid; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; }
+.marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.marks button { appearance: none; min-width: 40px; height: 36px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 15px/1 var(--f-mono); border-radius: var(--r-sm); cursor: pointer; }
+.marks button:hover { border-color: var(--accent); }
+.marks button[aria-checked="true"] { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+.marks button:focus-visible { outline: 1px solid var(--btn); outline-offset: 2px; }
+.mk-score { display: grid; gap: 12px; }
+.mk-total { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
+.mk-total .big { font-family: var(--f-display); font-weight: 800; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.mk-total span:not(.big) { color: var(--muted); }
 </style>
 
 <div class="wrap">
@@ -315,6 +345,7 @@ table.tt input { width: 7.2em; font-size: 13.5px; padding: 6px 8px; }
     <button class="tab" role="tab" id="tab-m2" data-tab="m2" aria-controls="panel-m2">Module 2 <span class="n" id="n-m2"></span></button>
     <button class="tab" role="tab" id="tab-m3" data-tab="m3" aria-controls="panel-m3">Module 3 <span class="n" id="n-m3"></span></button>
     <button class="tab" role="tab" id="tab-m4" data-tab="m4" aria-controls="panel-m4">Module 4 <span class="n" id="n-m4"></span></button>
+    <button class="tab" role="tab" id="tab-mock" data-tab="mock" aria-controls="panel-mock">Mock Test <span class="n" id="n-mock"></span></button>
   </nav>
 
   <section class="panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home" hidden>
@@ -325,6 +356,7 @@ table.tt input { width: 7.2em; font-size: 13.5px; padding: 6px 8px; }
           <li>Pick a module. Each module has four sections: Theory, Code Tracing, Debugging and Code Writing.</li>
           <li>Start with <strong>Important only</strong>. Switch to <strong>All questions</strong> when you want more practice.</li>
           <li>Your progress is saved in this browser only.</li>
+          <li>When you're ready, take a timed <button class="link" type="button" data-goto="mock">Mock Test</button> in the format of the final exam.</li>
         </ul>
       </div>
       <div class="exam-note" role="note">
@@ -343,6 +375,7 @@ table.tt input { width: 7.2em; font-size: 13.5px; padding: 6px 8px; }
   <section class="panel" id="panel-m2" role="tabpanel" aria-labelledby="tab-m2" hidden></section>
   <section class="panel" id="panel-m3" role="tabpanel" aria-labelledby="tab-m3" hidden></section>
   <section class="panel" id="panel-m4" role="tabpanel" aria-labelledby="tab-m4" hidden></section>
+  <section class="panel" id="panel-mock" role="tabpanel" aria-labelledby="tab-mock" hidden></section>
 </div>
 
 <div class="welcome" id="welcome" hidden>
@@ -719,7 +752,7 @@ function markErr(card, q, picked) {
 }
 function refuteTest(card, q, silent) {
   const R = REFUTE[q.id], vals = [], els = [...card.querySelectorAll("[data-arg]")];
-  if (silent) store[q.id].args.forEach((v, i) => els[i].value = v);
+  if (silent && !card.classList.contains("mq")) store[q.id].args.forEach((v, i) => els[i].value = v);   // a mock test card keeps its own values
   for (let i = 0; i < R.args.length; i++) {
     const a = R.args[i], el = els[i];
     if (a.type === "bool") { vals.push(el.value === "True"); continue; }
@@ -741,11 +774,12 @@ function refuteTest(card, q, silent) {
     showResult(card, q, ["fail", "Not quite. Here is the answer:"]);
   }
   if (!silent) setState(q.id, got !== want ? "pass" : "fail", { args: els.map(e => e.value) });
+  return got !== want;
 }
 
 // ---------- restoring saved state ----------
 function refreshCard(id) {
-  document.querySelectorAll(`.card[data-id="${id}"]`).forEach(card => {
+  document.querySelectorAll(`.card:not(.mq)[data-id="${id}"]`).forEach(card => {
     const s = st(id);
     card.dataset.s = s;
     const sEl = card.querySelector(".status");
@@ -807,7 +841,7 @@ document.addEventListener("click", e => {
   if (rs) { if (!rs.classList.contains("armed")) { rs.classList.add("armed"); rs.textContent = "Click again to reset"; setTimeout(() => { rs.classList.remove("armed"); rs.textContent = "Reset progress"; }, 3000); return; }
     const key = keyOf(rs); VIS(key).forEach(q => delete store[q.id]); save(); applyFilters(key); return; }
   const btn = t.closest("[data-act]"); if (!btn) return;
-  const card = btn.closest(".card"); if (!card) return;
+  const card = btn.closest(".card"); if (!card || card.classList.contains("mq")) return;   // mock test cards have their own handler
   const q = BYID[card.dataset.id], act = btn.dataset.act;
   if (act === "choose") { const ok = markMcq(card, q, [+btn.dataset.i]); setState(q.id, ok ? "pass" : "fail", { pick: +btn.dataset.i }); }
   else if (act === "pick") btn.setAttribute("aria-pressed", btn.getAttribute("aria-pressed") !== "true");
@@ -821,6 +855,7 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => { const sel = e.target.closest("select[data-f]"); if (sel) { const key = keyOf(sel); FILT[key][sel.dataset.f] = sel.value; applyFilters(key); } });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeInfos(null);
+  if (e.target.closest && e.target.closest(".mq")) return;   // in a mock test, answers are only checked on submit
   if (e.key === "Enter" && e.target.matches("input[data-arg]")) { const card = e.target.closest(".card"); refuteTest(card, BYID[card.dataset.id]); }
   if (e.key === "Enter" && e.target.matches("input[data-ans], input[data-cell]")) { const card = e.target.closest(".card"); check(card, BYID[card.dataset.id]); }
 });
@@ -950,7 +985,8 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme
 paintThemeButton();
 
 // ---------- tabs ----------
-const TABNAMES = ["home", "m1", "m2", "m3", "m4"];
+const TABNAMES = ["home", "m1", "m2", "m3", "m4", "mock"];
+const isModTab = tab => /^m\d$/.test(tab);
 const CURPART = {};
 function showPart(m, p) {
   const panel = document.getElementById(`panel-m${m}`), avail = [...panel.querySelectorAll(".ptab")].map(b => b.dataset.key.split("-")[1]);
@@ -966,7 +1002,7 @@ function showTab(tab, part) {
   if (!TABNAMES.includes(tab)) tab = "home";
   TABNAMES.forEach(t => { document.getElementById(`panel-${t}`).hidden = t !== tab; document.getElementById(`tab-${t}`).setAttribute("aria-selected", t === tab); });
   let hash = tab;
-  if (tab[0] === "m") hash += "-" + showPart(+tab.slice(1), part);
+  if (isModTab(tab)) hash += "-" + showPart(+tab.slice(1), part);
   // Remember the place in the link (#m2-debugging, …). Some embedded views don't allow changing the address, so never let that break the page.
   if (location.hash !== "#" + hash) {
     try { history.replaceState(null, "", "#" + hash); }
@@ -992,10 +1028,181 @@ function buildAll() {
 function setMode(mode, rebuild = true) {
   if (mode !== "all" && mode !== "important") return;
   MODE = mode; try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
-  if (rebuild) { const tab = TABNAMES.find(t => !document.getElementById(`panel-${t}`).hidden) || "m1"; buildAll(); showTab(tab, tab[0] === "m" ? CURPART[+tab.slice(1)] : undefined); }
+  if (rebuild) { const tab = TABNAMES.find(t => !document.getElementById(`panel-${t}`).hidden) || "m1"; buildAll(); showTab(tab, isModTab(tab) ? CURPART[+tab.slice(1)] : undefined); }
   else paintMode();
 }
 document.querySelector(".seg").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b && b.dataset.mode !== MODE) setMode(b.dataset.mode); });
+
+// ---------- Mock test: a timed test in the format of the final exam, from Important questions only ----------
+const MOCK_KEY = "py-question-bank-mock", MOCK_MIN = 90;
+const MOCK_SECTIONS = [
+  { name: "Theory", n: 10, each: 1, desc: "10 multiple-choice questions × 1 mark" },
+  { name: "Code Tracing", n: 5, each: 3, desc: "5 questions × 3 marks, including at least 2 loop trace tables and 1 question on the output of functions" },
+  { name: "Debugging", n: 2, each: 5, desc: "2 questions × 5 marks: find and fix errors, or show that a function is buggy and explain why" },
+  { name: "Code Writing", n: 3, each: 5, desc: "3 programs × 5 marks: one Simple, one Step-by-step and one On Your Own" },
+];
+const MOCK_TOTAL = MOCK_SECTIONS.reduce((s, S) => s + S.n * S.each, 0);
+const mockMax = q => q.part === "theory" ? 1 : q.part === "tracing" ? 3 : 5;
+// the written part of a question, which students mark themselves against the sample answer: [marks, label, how to mark it]
+const SELF = {
+  debug: [4, "Fix it: write the corrected code, and explain what was wrong", "4: every error found and fixed, and explained. 2–3: the main error fixed, but something missing or not explained. 1: the error found but not fixed. 0: not attempted."],
+  refute: [2, "Explain the bug: what does the function do wrong, and how would you fix it?", "2: you said what goes wrong and how to fix it. 1: only one of the two. 0: not attempted."],
+  write: [5, "Your program", "5: gives the right output for the example and for other inputs, and follows the rules. 3–4: the right idea with small mistakes. 1–2: some parts right. 0: not attempted or far off."],
+};
+let MOCK = null;   // { ids: [[…] per section], start, end, ans: {field id: value}, picks: {question id: option or error type}, self: {question id: marks} }
+try { MOCK = JSON.parse(localStorage.getItem(MOCK_KEY) || "null"); } catch (e) {}
+if (MOCK && !(Array.isArray(MOCK.ids) && MOCK.ids.every(s => s.every(id => BYID[id])))) MOCK = null;   // the questions have changed since
+function saveMock() { try { localStorage.setItem(MOCK_KEY, JSON.stringify(MOCK)); } catch (e) {} }
+const MOCKRES = {};   // after submitting: { auto, self, max, selfMax } for each question
+
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// pick n questions at random, spread over as many modules as possible
+function spread(list, n, taken) {
+  const byM = MODS.map(m => shuffle(list.filter(q => q.m === m))).filter(b => b.length), out = [];
+  while (out.length < n && byM.some(b => b.length)) shuffle(byM).forEach(b => { if (out.length < n && b.length) out.push(b.pop()); });
+  out.forEach(q => taken.add(q.id));
+  return out;
+}
+function newMock() {
+  const taken = new Set(), pick = (f, n) => spread(DATA.items.filter(q => q.imp && !taken.has(q.id) && f(q)), n, taken);
+  const tracing = q => q.part === "tracing" && q.k !== "mcq";
+  const ids = [
+    pick(q => q.part === "theory" && q.k === "mcq" && !q.multi, 10),
+    [...pick(q => q.k === "tracetable", 2), ...pick(q => tracing(q) && q.k === "predict" && q.t.some(t => t === 9 || t === 10), 1), ...pick(tracing, 2)],
+    [...pick(q => q.k === "debug", 1), ...pick(q => q.k === "debug" || q.k === "refute", 1)],
+    [1, 2, 3].flatMap(lvl => pick(q => q.k === "write" && q.lvl === lvl, 1)),
+  ].map((s, i) => (i === 3 ? s : s.sort((a, b) => a.m - b.m)).map(q => q.id));   // Code Writing stays Simple → On Your Own
+  MOCK = { ids, start: Date.now(), ans: {}, picks: {}, self: {} };
+  saveMock(); renderMock(); tick(); toTabs();
+}
+function submitMock() {
+  if (!MOCK || MOCK.end) return;
+  MOCK.end = Math.min(Date.now(), MOCK.start + MOCK_MIN * 60000);
+  saveMock(); renderMock(); tick();
+  if (!document.getElementById("panel-mock").hidden) toTabs();
+}
+
+// the timer: shown in the sticky bar and on the tab; submits the test when time runs out, even on another tab
+const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+let ticker = null;
+function tick() {
+  clearInterval(ticker); ticker = null;
+  const n = document.getElementById("n-mock");
+  if (!MOCK || MOCK.end) { n.textContent = ""; return; }
+  const step = () => {
+    const ms = MOCK.start + MOCK_MIN * 60000 - Date.now();
+    if (ms <= 0) { submitMock(); return; }
+    n.textContent = clock(ms);
+    const t = document.getElementById("mk-time");
+    if (t) { t.textContent = clock(ms); t.closest(".mk-bar").classList.toggle("low", ms < 5 * 60000); }
+  };
+  step();
+  if (MOCK && !MOCK.end) ticker = setInterval(step, 1000);
+}
+
+function mockIntroHtml() {
+  return `<div class="mod-head"><h2>Mock Test</h2><p class="mod-topics">A timed test in the same format as the final exam. The questions are picked at random from the <b>Important</b> questions of all four modules, so every mock test is different.</p></div>
+    <div class="mk-format">${MOCK_SECTIONS.map((S, i) => `<div class="mk-row"><h4>Section ${i + 1}: ${S.name}</h4><span class="cnt">${S.n * S.each} marks</span><p>${S.desc}</p></div>`).join("")}<div class="mk-row total"><h4>Total</h4><span class="cnt">${MOCK_TOTAL} marks · ${MOCK_MIN} minutes</span></div></div>
+    <div class="g-block"><h3>How it works</h3><ul class="howto">
+      <li>The timer starts when you click Start. When time runs out, your test is submitted automatically.</li>
+      <li>Your answers are saved in this browser as you type, so you can refresh or switch tabs. The timer keeps running.</li>
+      <li>Nothing is checked until you submit. Then you get your score and an explanation for every question.</li>
+      <li>Theory, Code Tracing and the first part of Debugging are marked automatically. You mark Code Writing and your written Debugging answers yourself, by comparing them with the sample answer.</li>
+    </ul></div>
+    <div><button class="btn start-m1" type="button" data-mock="start">Start the mock test (${MOCK_MIN} minutes) →</button></div>`;
+}
+function mockCardHtml(q, n) {
+  let body = BODY[q.k](q, "mock");
+  const S = SELF[q.k];
+  if (S) body = body.replace(/<div class="result" hidden><\/div>$/, `<div class="field"><label for="w-mock-${q.id}">${S[1]}</label><textarea id="w-mock-${q.id}" data-mine spellcheck="false" rows="${q.k === "write" ? 12 : 6}"></textarea></div>$&`);
+  return `<article class="card mq" id="mock-${q.id}" data-id="${q.id}">
+    <div class="card-head"><span class="qnum">Q${n}</span>${q.title ? `<span class="qtitle">${esc(q.title)}</span>` : ""}<span class="tag" style="--c:var(--m${q.m});--cs:var(--m${q.m}-soft)">Module ${q.m}</span><span class="status"></span></div>
+    <div class="prompt">${md(q.p)}</div>${body}</article>`;
+}
+function renderMock() {
+  const panel = document.getElementById("panel-mock");
+  if (!MOCK) { panel.innerHTML = mockIntroHtml(); return; }
+  const done = !!MOCK.end; let n = 0;
+  const secs = MOCK.ids.map((ids, si) => { const S = MOCK_SECTIONS[si];
+    return `<div class="mk-sec"><div class="mk-sec-head"><h3>Section ${si + 1}: ${S.name}</h3><span class="cnt" data-sec="${si}">${ids.length * S.each} marks</span></div><p class="mod-topics">${S.desc}</p></div>` + ids.map(id => mockCardHtml(BYID[id], ++n)).join(""); }).join("");
+  const submit = label => `<button class="btn" type="button" data-mock="submit">${label}</button>`;
+  panel.innerHTML = `<div class="mod-head"><h2>Mock Test</h2>${done ? "" : `<p class="mod-topics">Nothing is checked until you submit. Answer as many questions as you can.</p>`}</div>` +
+    (done ? `<div class="mk-score" id="mk-score"></div>` : `<div class="mk-bar"><span>Time left<b id="mk-time" role="timer"></b></span>${submit("Submit test")}</div>`) +
+    `<div class="list">${secs}</div><div class="next-wrap">${done ? `<button class="btn" type="button" data-mock="new">Start a new mock test</button>` : submit("Submit test")}</div>`;
+  // the practice buttons (check, show the solution) and the "one try" notes don't apply here
+  panel.querySelectorAll('[data-act="check"], [data-act="refute"], [data-act="solution"]').forEach(b => b.closest(".actions").remove());
+  panel.querySelectorAll(".note").forEach(x => x.remove());
+  panel.querySelectorAll("textarea, input, select").forEach(el => { if (el.id in MOCK.ans) el.value = MOCK.ans[el.id]; });
+  panel.querySelectorAll(".mq").forEach(card => { const p = MOCK.picks[card.dataset.id]; if (p === undefined) return;
+    const b = card.querySelector(`[data-act="choose"][data-i="${p}"], [data-act="errtype"][data-t="${p}"]`); if (b) b.setAttribute("aria-pressed", "true"); });
+  if (done) { panel.querySelectorAll(".mq").forEach(reveal); paintScore(); }
+}
+
+// after submitting: mark the question, show the answer and explanation, and add self-marking where needed
+const half = x => Math.round(x * 2) / 2;
+function reveal(card) {
+  const q = BYID[card.dataset.id], mine = card.querySelector("[data-mine]"), wrote = !!mine && mine.value.trim() !== "", p = MOCK.picks[q.id];
+  if (mine) mine.readOnly = true;
+  let auto = 0;
+  if (q.k === "mcq") { card.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", "false")); auto = markMcq(card, q, p === undefined ? [] : [+p]) ? 1 : 0; }
+  else if (q.k === "predict") { auto = checkOutput(readAnswers(card)[0], q.output, q.code, q) === "fail" ? 0 : 3; check(card, q, true); }
+  else if (q.k === "trace") { const v = readAnswers(card); auto = half(3 * q.cases.filter(([c, o], i) => checkOutput(v[i], o, q.code, q) !== "fail").length / q.cases.length); check(card, q, true); }
+  else if (q.k === "tracetable") {   // marks for the share of cells right, not counting the cells that should stay empty
+    let tot = 0, good = 0;
+    card.querySelectorAll("[data-cell]").forEach(el => { const [ri, ci] = el.dataset.cell.split("-").map(Number), w = q.rows[ri][ci];
+      if (["-", "(none)", "(loop ends)"].includes(normCell(w))) return; tot++; if (cellOk(el.value, w)) good++; });
+    auto = tot ? half(3 * good / tot) : 0; checkTable(card, q, true);
+  }
+  else if (q.k === "debug") { card.querySelectorAll('[data-act="errtype"]').forEach(b => b.removeAttribute("aria-pressed")); auto = markErr(card, q, p) ? 1 : 0; }
+  else if (q.k === "refute") { const found = refuteTest(card, q, true); lockAnswers(card); auto = found ? 3 : 0; showResult(card, q, found ? null : ["fail", "Not quite. Here is the answer:"]); }
+  else if (q.k === "write") showResult(card, q, null);
+  const S = SELF[q.k];
+  if (S) card.querySelector(".result").insertAdjacentHTML("beforeend", wrote
+    ? `<div class="selfmark"><p class="lbl">Mark your ${q.k === "write" ? "program" : "written answer"} out of ${S[0]}</p><p class="expl note">${S[2]}</p><div class="marks" role="radiogroup" aria-label="Your marks">${Array.from({ length: S[0] + 1 }, (_, i) => `<button type="button" role="radio" data-self="${i}" aria-checked="${MOCK.self[q.id] === i}">${i}</button>`).join("")}</div></div>`
+    : `<p class="expl note">You didn't write an answer for this part, so it gets 0 marks.</p>`);
+  MOCKRES[q.id] = { auto, max: mockMax(q), selfMax: S ? S[0] : 0, self: !S ? 0 : wrote ? MOCK.self[q.id] : 0 };
+  paintCard(card);
+}
+function paintCard(card) {
+  const r = MOCKRES[card.dataset.id], pending = r.self === undefined, got = r.auto + (r.self || 0), s = card.querySelector(".status");
+  s.textContent = pending ? "MARK IT YOURSELF" : `${got} / ${r.max} MARKS`;
+  card.dataset.s = s.dataset.s = pending ? "" : got === r.max ? "pass" : got === 0 ? "fail" : "part";
+}
+function paintScore() {
+  let total = 0, pending = 0;
+  const rows = MOCK.ids.map((ids, si) => {
+    const S = MOCK_SECTIONS[si], rs = ids.map(id => MOCKRES[id]), got = rs.reduce((s, r) => s + r.auto + (r.self || 0), 0), p = rs.filter(r => r.self === undefined).length;
+    total += got; pending += p;
+    const label = `${got} / ${ids.length * S.each} marks${p ? ` · ${p} to mark yourself` : ""}`;
+    document.querySelector(`[data-sec="${si}"]`).textContent = label;
+    return `<div class="mk-row"><h4>Section ${si + 1}: ${S.name}</h4><span class="cnt">${label}</span></div>`;
+  }).join("");
+  const mins = Math.max(1, Math.round((MOCK.end - MOCK.start) / 60000));
+  document.getElementById("mk-score").innerHTML = `<div class="mk-total"><span class="big">${total} / ${MOCK_TOTAL}</span><span>${pending ? `Your score so far. Mark ${pending} more answer${pending > 1 ? "s" : ""} yourself below to get your final score.` : "Your final score."} Time taken: ${mins} of ${MOCK_MIN} minutes.</span></div><div class="mk-format">${rows}</div>`;
+}
+
+document.getElementById("panel-mock").addEventListener("click", e => {
+  const t = e.target, mb = t.closest("[data-mock]");
+  // Submit and New ask for a second click, so a stray click can't end the test or clear the results
+  const confirmed = (b, txt) => { if (b.classList.contains("armed")) return true; const old = b.textContent; b.classList.add("armed"); b.textContent = txt; setTimeout(() => { b.classList.remove("armed"); b.textContent = old; }, 3000); return false; };
+  if (mb) { const a = mb.dataset.mock;
+    if (a === "start") newMock();
+    else if (a === "submit" && confirmed(mb, "Click again to submit")) submitMock();
+    else if (a === "new" && confirmed(mb, "Click again: this clears your results")) { MOCK = null; saveMock(); renderMock(); toTabs(); }
+    return; }
+  const b = t.closest('[data-act="choose"], [data-act="errtype"]');
+  if (b && MOCK && !MOCK.end) { const card = b.closest(".mq");
+    card.querySelectorAll(`[data-act="${b.dataset.act}"]`).forEach(x => x.setAttribute("aria-pressed", x === b));
+    MOCK.picks[card.dataset.id] = b.dataset.act === "choose" ? +b.dataset.i : b.dataset.t; saveMock(); return; }
+  const sm = t.closest("[data-self]");
+  if (sm && MOCK && MOCK.end) { const card = sm.closest(".mq"), id = card.dataset.id;
+    MOCK.self[id] = MOCKRES[id].self = +sm.dataset.self; saveMock();
+    card.querySelectorAll("[data-self]").forEach(x => x.setAttribute("aria-checked", x === sm));
+    paintCard(card); paintScore(); }
+});
+["input", "change"].forEach(ev => document.getElementById("panel-mock").addEventListener(ev, e => {
+  if (MOCK && !MOCK.end && e.target.id && e.target.matches("textarea, input, select")) { MOCK.ans[e.target.id] = e.target.value; saveMock(); }
+}));
 
 // first visit: choose light or dark, and which questions to see
 const welcome = document.getElementById("welcome"), wrap = document.querySelector(".wrap");
@@ -1028,6 +1235,7 @@ welcome.addEventListener("keydown", e => {
 });
 
 buildAll();
+renderMock(); tick();
 fromHash();
 window.addEventListener("hashchange", fromHash);
 if (firstVisit) openWelcome();
